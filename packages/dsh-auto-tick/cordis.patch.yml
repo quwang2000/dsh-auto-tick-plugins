@@ -1,0 +1,10 @@
+# dsh-auto-tick（宿主半体）
+# 新安装的配置默认 trigger.enabled=false；之后启用状态持久化在配置文件里，重启不会自动改回关闭。
+# 点浮标/设置页的开启（或 POST /plugin-auto-tick/enable）才会真正运行。
+# 配置：显式 configFile > preset.configFile > configProbeRel 指向的文件 > 工作区 .auto-tick/config.json。
+# preset：显式 config.preset / AUTO_TICK_PRESET > 数据配置里的 preset > generic。
+#   插件不按目录名猜工作区：某个工作区的形态写在它自己的 preset 文件里，插件包只带 generic。
+# 入口 id 保持 `auto-tick-probe` 不变 —— profile 的 include 行按这个 id 引用，改名会让插件装载不上。
+- insert:
+    - id: auto-tick-probe
+      name: 'dsh-auto-tick'

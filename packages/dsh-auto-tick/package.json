@@ -1,0 +1,60 @@
+{
+  "name": "dsh-auto-tick",
+  "version": "0.5.0",
+  "license": "MIT",
+  "author": "quwang2000",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quwang2000/dsh-auto-tick-plugins.git",
+    "directory": "packages/dsh-auto-tick"
+  },
+  "homepage": "https://github.com/quwang2000/dsh-auto-tick-plugins/tree/main/packages/dsh-auto-tick",
+  "bugs": {
+    "url": "https://github.com/quwang2000/dsh-auto-tick-plugins/issues"
+  },
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "automation",
+    "auto-advance",
+    "scheduler",
+    "on-idle",
+    "planning"
+  ],
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "dsh": ">0.2.0 <0.4.0-0",
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "description": "Auto Tick host plugin for DeepSeek Harness: delivers advance cards to a linked session on idle or on an interval; plan state and slot completion come from configured workspace tools. Writes only local state, history, and config; disabling stops automatic delivery.",
+  "exports": {
+    ".": "./index.mjs",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "cordis.patch.yml",
+    "presets/",
+    "locale/*.json",
+    "icon.svg",
+    "icon.png",
+    "README.md",
+    "README_ZH.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "dsh-auto-tick-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Release repository for Auto Tick plugins for DeepSeek Harness.",
+  "license": "MIT",
+  "author": "quwang2000",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quwang2000/dsh-auto-tick-plugins.git"
+  },
+  "homepage": "https://github.com/quwang2000/dsh-auto-tick-plugins#readme",
+  "bugs": {
+    "url": "https://github.com/quwang2000/dsh-auto-tick-plugins/issues"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

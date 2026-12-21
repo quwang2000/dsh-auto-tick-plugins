@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to the Auto Tick host plugin are listed here. Versions follow semantic versioning; the package version is also checked against the DSH engine range on install.
+
+## 0.5.0
+
+- First public-release package: complete npm metadata, engine range `>0.2.0 <0.4.0-0`, publish configuration, and bilingual documentation.
+- Added a 512 px PNG icon alongside the SVG icon and pointed package metadata at the public release repository.
+- Trigger delivery for linked sessions on idle or interval, with lead-time countdown, retry cooldown, quiet hours, retry caps, and continue-next-slot support.
+- Plan state and slot-guard adapters driven by `advanceLayout` pointers, with builtin fallbacks when pointers are empty.
+- Carryover items from the previous slot are surfaced in prompts; a plan is not treated as done while carryover remains.
+- Slot completion markers bind to the current plan fingerprint, so a completed slot stays completed across hour boundaries and becomes stale when the plan changes.
+- Transactional config writes: failed plan snapshots leave config and plan untouched; server-side validation rejects invalid values.
+- Early exits for disabled/quiet/running sessions happen before spawning plan or guard tools.
+- Local-only state, history, and config; no outbound data transfer.
+
+## 0.4.0
+
+- Simplified single-file host runtime; removed legacy multi-target, ticket, external-task, and cron layers.
+- Added configurable plan and guard tool adapters and start-up scaffolding.
+
+## 0.3.0
+
+- Added auto-advance card delivery and status/history HTTP endpoints.
+
+## 0.2.0
+
+- Initial session-idle delivery prototype.

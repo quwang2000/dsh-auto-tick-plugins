@@ -1,0 +1,67 @@
+{
+  "name": "dsh-auto-tick-ui",
+  "version": "0.4.0",
+  "license": "MIT",
+  "author": "quwang2000",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quwang2000/dsh-auto-tick-plugins.git",
+    "directory": "packages/dsh-auto-tick-ui"
+  },
+  "homepage": "https://github.com/quwang2000/dsh-auto-tick-plugins/tree/main/packages/dsh-auto-tick-ui",
+  "bugs": {
+    "url": "https://github.com/quwang2000/dsh-auto-tick-plugins/issues"
+  },
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "ui",
+    "settings",
+    "overlay",
+    "automation"
+  ],
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "dsh": ">0.2.0 <0.4.0-0",
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "description": "Auto Tick UI for DeepSeek Harness: adds an Auto Tick settings section and a shell.overlay pill, with Chinese/English text from the DSH locale service; talks only to local /plugin-auto-tick/* endpoints and sends no data off-machine.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "icon.png",
+    "README.md",
+    "README_ZH.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}

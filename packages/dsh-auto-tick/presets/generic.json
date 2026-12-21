@@ -1,0 +1,26 @@
+{
+  "_note": "通用安装的默认 preset：不假设任何仓库的目录名/工具位置。计划、槽记录、纪律、任务卡都落在工作区 .auto-tick/ 下；工作区自带工具时在配置里写 advanceLayout 覆盖。",
+  "managedBy": "schedule",
+  "intervalMinutes": 60,
+  "timeoutMinutes": 30,
+  "stateDir": ".auto-tick/state",
+  "peak": {
+    "workdays": [1, 2, 3, 4, 5],
+    "ranges": []
+  },
+  "quietHours": null,
+  "advanceLayout": {
+    "planDir": ".auto-tick/plans",
+    "planNameTemplate": "{date}.md",
+    "planSegments": [],
+    "runsDir": ".auto-tick/runs",
+    "disciplineRel": ".auto-tick/DISCIPLINE.md",
+    "guardRel": "",
+    "closeRel": "",
+    "cardDir": [".auto-tick", "cards"],
+    "configProbeRel": "",
+    "snapshotToolRel": "",
+    "clockToolRel": "",
+    "nextToolRel": ""
+  }
+}

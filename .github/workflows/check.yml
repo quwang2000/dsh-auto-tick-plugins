@@ -1,0 +1,25 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [dsh-auto-tick, dsh-auto-tick-ui]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax and pack check
+        working-directory: packages/${{ matrix.package }}
+        run: |
+          for f in index.mjs index.js client.js; do
+            if [ -f "$f" ]; then node --check "$f"; fi
+          done
+          npm pack --dry-run
+          test -f icon.svg && test -f icon.png

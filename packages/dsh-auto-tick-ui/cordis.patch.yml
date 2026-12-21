@@ -1,0 +1,3 @@
+- insert:
+    - id: auto-tick-ui
+      name: 'dsh-auto-tick-ui'

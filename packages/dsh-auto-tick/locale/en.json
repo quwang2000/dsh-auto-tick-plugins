@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Auto Tick",
+    "description": "Auto Tick host plugin: on session idle or a fixed interval, delivers an advance card to the linked session; plan-next decides plan state and the slot guard decides completion. UI is under the Auto Tick settings section and the Auto Tick pill. Reads only workspace config, plan files, run records, and the DSH session list; sends no data off-machine. Writes local state, history, and config. Disabling stops automatic delivery while running sessions are unaffected."
+  }
+}
