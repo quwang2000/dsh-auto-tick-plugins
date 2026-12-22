@@ -2,9 +2,7 @@
 
 ## What it is
 
-Auto Tick is a reminder that keeps a DSH session going. On a schedule or when the session is idle, it checks the workspace plan: what is done, what remains, and any leftover items from the previous round. If there is work, it sends a short reminder to the linked DSH session; if the session is busy, nothing is new, or the plan is done, it stays quiet. It avoids heavy work at peak times and retries after a failure. You can toggle it or trigger it manually from the settings page or the floating pill.
-
-It works differently from Windows Task Scheduler: Task Scheduler only starts a program or script on a schedule and does not know whether the DSH session is running or how far the plan has got. Auto Tick reads the workspace plan and slot state, decides whether and what to remind, and carries unfinished work into the next round. It relies on the workspace's plan and slot-closing tools, runs only on this machine, and sends no data off-machine.
+Auto Tick is an engineering auto-advance engine for DeepSeek Harness. It uses the workspace plan—with peak-aware scheduling built in—as its roadmap (heavy work in off-peak hours, only light work in peak windows) and workspace rules, hard constraints, and guard checks as gates to drive the session through the full loop: create plan → advance execution → guard verification → close out and carry over. It does not do the work itself; plan progress, guard verdicts, and session busy/idle state decide whether to generate a plan, push execution, resume the current slot, continue to the next slot, or stop: never skip before close-out, stop on a guard error, retry delivery after cooldown, and carry leftovers into the next round. It pauses in quiet hours, rate-limits continuous advance, writes config transactionally with plan-snapshot linkage and rollback on failure; a settings page, overlay pill, manual advance, and advance history keep automation ready to take over and traceable. It needs workspace plan, guard, and slot-closing tools; runs locally only and sends no data off-machine.
 
 The single package `dsh-auto-tick` includes both the host plugin (`index.mjs`) and its web UI (`client.js`: settings page and draggable overlay pill).
 
@@ -28,7 +26,7 @@ dsh plugin add dsh-auto-tick
 From the GitHub Release tarball (works without npm):
 
 ```bash
-dsh plugin add https://github.com/quwang2000/dsh-auto-tick-plugins/releases/download/dsh-auto-tick-v0.6.0/dsh-auto-tick-0.6.0.tgz
+dsh plugin add https://github.com/quwang2000/dsh-auto-tick-plugins/releases/download/dsh-auto-tick-v0.6.1/dsh-auto-tick-0.6.1.tgz
 ```
 
 `dsh plugin add` forwards to pnpm inside the profile, so a local `.tgz` path also works.

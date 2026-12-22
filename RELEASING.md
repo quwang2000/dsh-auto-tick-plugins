@@ -4,7 +4,7 @@ Auto Tick ships as one package, `packages/dsh-auto-tick`, with one version, one 
 
 ## Conventions
 
-- Tag: `dsh-auto-tick-vX.Y.Z` (for example `dsh-auto-tick-v0.6.0`).
+- Tag: `dsh-auto-tick-vX.Y.Z` (for example `dsh-auto-tick-v0.6.1`).
 - Release asset: `dsh-auto-tick-X.Y.Z.tgz`, built with `npm pack` from `packages/dsh-auto-tick`.
 - The tarball is the installable artifact; the tag and asset are immutable once published. Bump the version for any change.
 - Keep `engines.dsh` in sync with the compatibility range tested by the maintainer (`>0.2.0 <0.4.0-0` currently).

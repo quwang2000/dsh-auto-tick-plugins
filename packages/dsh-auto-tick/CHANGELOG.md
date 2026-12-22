@@ -2,6 +2,12 @@
 
 All notable changes to the Auto Tick host plugin are listed here. Versions follow semantic versioning; the package version is also checked against the DSH engine range on install.
 
+## 0.6.1
+
+- Rewrote the plugin description around the engineering auto-advance engine, making the plan's built-in peak-aware scheduling (heavy work off-peak, light work in peak windows) a headline capability.
+- Clarified the four-stage loop (create plan → advance execution → guard verification → close out and carry over), guard gates, continue/stop rules, transactional config with plan-snapshot rollback, and local-only operation.
+- Metadata and documentation update only; runtime behavior is unchanged.
+
 ## 0.6.0
 
 - Merged the settings page and overlay pill into this package as `client.js`; install and update one package instead of separate host and UI packages.
