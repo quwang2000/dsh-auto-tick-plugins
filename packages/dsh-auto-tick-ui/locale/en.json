@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Auto Tick UI",
-    "description": "UI half of Auto Tick: adds an Auto Tick settings page and a shell.overlay pill. Shows run status, plan and guard summaries, and recent history; supports enable/disable, run now, dry run, bootstrap, and saving settings. Text follows the DSH locale (Chinese/English). Calls only local /plugin-auto-tick/* endpoints and reads/writes plugin config and history; sends no data off-machine. Disabling removes the settings section and pill, so the UI no longer toggles or delivers."
-  }
-}

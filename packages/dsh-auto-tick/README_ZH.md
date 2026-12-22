@@ -1,6 +1,12 @@
 # dsh-auto-tick
 
-DeepSeek Harness（DSH）的自动推进插件宿主半体。运行时只有一个文件：`index.mjs`。配套包 `dsh-auto-tick-ui` 提供设置页和浮标。
+DeepSeek Harness（DSH）的自动推进插件。宿主入口是 `index.mjs`，同一个包还内置界面 `client.js`，由它提供设置页和浮标。
+
+## 它是干什么的
+
+自动推进插件，就是给 DSH 会话配一个“接着干”的提醒器。到点或会话空闲时，它先看一眼工作区的计划：哪些事做完了、哪些还没做、上一轮有没有漏下的尾巴；有活，就发一条简短提醒给绑定的 DSH 会话，让它接着做。会话正忙、没新活或计划全做完，就不打扰。任务高峰避开重活，失败会隔一会儿再试；设置页和浮标可随时开关、手动推一次。
+
+**和 Windows 任务计划程序的区别**：Windows 的任务计划程序只会到点启动某个程序或脚本，不知道 DSH 会话忙不忙、计划做到哪、哪条做完了；Auto Tick 会读取工作区计划和收尾状态，按会话与计划状态决定要不要提醒、提醒什么，并把没做完的带到下一轮。它需要工作区里的计划和收槽工具配合，只在本机运行，不往外发数据。
 
 ## 定位
 
@@ -11,14 +17,14 @@ DeepSeek Harness（DSH）的自动推进插件宿主半体。运行时只有一�
 
 ## 安装与开启
 
-- 发布包先装宿主，再装界面：
+-- 一个包同时提供宿主和界面，安装一次即可：
 
   ```bash
   dsh plugin add dsh-auto-tick
-  dsh plugin add dsh-auto-tick-ui
   ```
 
   也可以从 DSH 插件管理器 / 插件市场安装。
+  从旧的双包版本升级时，先移除旧界面包 `dsh-auto-tick-ui`，再更新 `dsh-auto-tick` 即可。
 - `trigger.enabled` 是唯一开关；新安装不会自动启动。
 - 在浮标或设置页开启（`POST /plugin-auto-tick/enable`）。倒数开启用 `armDelaySeconds`。
 - 配置查找顺序：显式 `configFile` → `preset.configFile` → 已存在的 `configProbeRel` 文件 → `<workspace>/.auto-tick/config.json`；`preset` 指定的预设（默认 `generic`）提供默认值。
@@ -30,7 +36,7 @@ DeepSeek Harness（DSH）的自动推进插件宿主半体。运行时只有一�
 
 ## 语言
 
-- 界面文案和插件元数据描述通过 DSH locale 服务跟随 DSH 语言（内置 `zh` / `en`）。
+- 界面文案通过 DSH locale 服务跟随 DSH 语言（内置 `zh` / `en`）；插件元数据同时提供中文和英文描述。
 - 文档提供英文（`README.md`）和中文（`README_ZH.md`）两份。
 
 ## 配置键

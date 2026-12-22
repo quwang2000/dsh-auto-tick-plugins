@@ -1,20 +1,21 @@
-# Auto Tick plugins for DeepSeek Harness
+# Auto Tick plugin for DeepSeek Harness
 
-Auto Tick adds an on-idle or interval advance loop to a [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) session. The host plugin reads plan and slot state from workspace tools and delivers a compact advance card to a linked session; the UI plugin adds a settings section and a draggable overlay pill.
+## What it is
 
-| Package | Version | Role |
-| --- | --- | --- |
-| [`dsh-auto-tick`](packages/dsh-auto-tick) | 0.5.0 | Host plugin: trigger, gates, plan/guard adapters, delivery, local history |
-| [`dsh-auto-tick-ui`](packages/dsh-auto-tick-ui) | 0.4.0 | UI plugin: settings section and `shell.overlay` pill |
+Auto Tick is a reminder that keeps a DSH session going. On a schedule or when the session is idle, it checks the workspace plan: what is done, what remains, and any leftover items from the previous round. If there is work, it sends a short reminder to the linked DSH session; if the session is busy, nothing is new, or the plan is done, it stays quiet. It avoids heavy work at peak times and retries after a failure. You can toggle it or trigger it manually from the settings page or the floating pill.
 
-<img src="assets/icons/dsh-auto-tick-512.png" width="96" alt="Auto Tick"> <img src="assets/icons/dsh-auto-tick-ui-512.png" width="96" alt="Auto Tick UI">
+It works differently from Windows Task Scheduler: Task Scheduler only starts a program or script on a schedule and does not know whether the DSH session is running or how far the plan has got. Auto Tick reads the workspace plan and slot state, decides whether and what to remind, and carries unfinished work into the next round. It relies on the workspace's plan and slot-closing tools, runs only on this machine, and sends no data off-machine.
+
+The single package `dsh-auto-tick` includes both the host plugin (`index.mjs`) and its web UI (`client.js`: settings page and draggable overlay pill).
+
+<img src="assets/icons/dsh-auto-tick-512.png" width="96" alt="Auto Tick">
 
 ## Requirements
 
 - DSH `>0.2.0 <0.4.0-0` (tested on 0.3.0-rc.4).
 - Node.js `>=20`.
-- Install the host and UI in the same DSH profile; the UI calls the host's `/plugin-auto-tick/*` routes.
-- The host is off after a fresh install until `trigger.enabled` is switched on from the pill or settings page.
+- A workspace preset and the plan/slot-closing tools it points to for full plan-aware behavior.
+- The plugin is off after a fresh install until `trigger.enabled` is switched on from the pill or settings page.
 
 ## Install
 
@@ -22,43 +23,42 @@ From npm (once published to the registry):
 
 ```bash
 dsh plugin add dsh-auto-tick
-dsh plugin add dsh-auto-tick-ui
 ```
 
-From GitHub Release tarballs (works without npm):
+From the GitHub Release tarball (works without npm):
 
 ```bash
-dsh plugin add https://github.com/quwang2000/dsh-auto-tick-plugins/releases/download/dsh-auto-tick-v0.5.0/dsh-auto-tick-0.5.0.tgz
-dsh plugin add https://github.com/quwang2000/dsh-auto-tick-plugins/releases/download/dsh-auto-tick-ui-v0.4.0/dsh-auto-tick-ui-0.4.0.tgz
+dsh plugin add https://github.com/quwang2000/dsh-auto-tick-plugins/releases/download/dsh-auto-tick-v0.6.0/dsh-auto-tick-0.6.0.tgz
 ```
 
 `dsh plugin add` forwards to pnpm inside the profile, so a local `.tgz` path also works.
 
+Upgrading from the old split packages: remove the old UI package first (`dsh plugin remove dsh-auto-tick-ui`), then install or update `dsh-auto-tick`.
+
 ## What it does
 
-- **Host (`dsh-auto-tick`)** — trigger on session idle (`onIdle`) or on an interval; honour peak ranges, workdays, holidays, and quiet hours; call the workspace's plan and guard tools through `advanceLayout` pointers; deliver the configured advance card to the linked session; keep local state and history under the state directory.
-- **UI (`dsh-auto-tick-ui`)** — a settings section with status, actions, form, and history, plus a draggable overlay pill for a quick arm/disarm/run action. Visible text follows the DSH language (`zh`/`en`) through the DSH locale service.
+- **Host** — triggers on session idle (`onIdle`) or on an interval; honors peak ranges, workdays, holidays, and quiet hours; calls the workspace's plan and guard tools through `advanceLayout` pointers; delivers the configured advance card to the linked session; keeps local state and history under the state directory.
+- **Settings page and overlay pill** — status, actions, form, and history in the settings section, plus a draggable pill for a quick arm/disarm/run action. Visible text follows the DSH language (`zh`/`en`) through the DSH locale service.
 
 ## Data and privacy
 
-- The host reads/writes only local files: plugin config, `trigger.json`, `history.jsonl`, and the files its configured tool pointers touch.
+- Reads/writes only local files: plugin config, `trigger.json`, `history.jsonl`, and the files its configured tool pointers touch.
 - The UI calls only local `/plugin-auto-tick/*` endpoints on the same DSH instance.
-- Neither package sends data off the machine.
+- Nothing is sent off the machine.
 
 ## Disable or remove
 
-- Switch the host off in the settings page or pill; `trigger.enabled` is the single switch. Existing state and config stay in the workspace's state directory until removed manually.
-- Remove with `dsh plugin remove dsh-auto-tick-ui` and `dsh plugin remove dsh-auto-tick`.
+- Switch the plugin off in the settings page or pill; `trigger.enabled` is the single switch. Existing state and config stay in the workspace's state directory until removed manually.
+- Remove with `dsh plugin remove dsh-auto-tick`.
 
 ## Repository layout
 
 ```text
-packages/dsh-auto-tick/      host package (published as dsh-auto-tick)
-packages/dsh-auto-tick-ui/   UI package (published as dsh-auto-tick-ui)
+packages/dsh-auto-tick/      plugin package (host + UI)
 assets/icons/                raster icons for storefront entries
 RELEASING.md                 release and update checklist
 ```
 
 ## Releases and license
 
-Each package has its own version, changelog, and GitHub Release tag (`<package>-v<version>`). See [RELEASING.md](RELEASING.md) for the release process. MIT licensed; see [LICENSE](LICENSE).
+One package, one version, and one GitHub Release tag (`dsh-auto-tick-v<version>`). See [RELEASING.md](RELEASING.md) for the release process. MIT licensed; see [LICENSE](LICENSE).

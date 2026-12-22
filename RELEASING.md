@@ -1,30 +1,34 @@
-# Releasing Auto Tick plugins
+# Releasing Auto Tick
 
-Each package in `packages/` has its own version, changelog, and GitHub Release tag. A release can ship one package or both; no release is required when the other package did not change.
+Auto Tick ships as one package, `packages/dsh-auto-tick`, with one version, one changelog, and one GitHub Release tag. Both the host (`index.mjs`) and the web UI (`client.js`) ship in the same tarball.
 
 ## Conventions
 
-- Tag: `dsh-auto-tick-vX.Y.Z` or `dsh-auto-tick-ui-vX.Y.Z` (for example `dsh-auto-tick-v0.5.0`).
-- Release asset: `dsh-auto-tick-X.Y.Z.tgz` or `dsh-auto-tick-ui-X.Y.Z.tgz`, built with `npm pack` from the package directory.
+- Tag: `dsh-auto-tick-vX.Y.Z` (for example `dsh-auto-tick-v0.6.0`).
+- Release asset: `dsh-auto-tick-X.Y.Z.tgz`, built with `npm pack` from `packages/dsh-auto-tick`.
 - The tarball is the installable artifact; the tag and asset are immutable once published. Bump the version for any change.
 - Keep `engines.dsh` in sync with the compatibility range tested by the maintainer (`>0.2.0 <0.4.0-0` currently).
-- `icon.png` (512 px) and `icon.svg` ship inside each package; `assets/icons/*-180.png` are storefront tiles.
+- `icon.png` (512 px) and `icon.svg` ship inside the package; `assets/icons/dsh-auto-tick-180.png` is the storefront tile.
+- Old `dsh-auto-tick-ui` Release/tag entries and assets are obsolete; do not publish or link them again.
 
 ## Checklist
 
-1. Update `version` and `CHANGELOG.md` in the changed package (and the checksum/notes if needed).
+1. Update `version` and `CHANGELOG.md` in `packages/dsh-auto-tick`.
 2. Verify the package:
 
    ```bash
-   cd packages/dsh-auto-tick   # or packages/dsh-auto-tick-ui
-   node --check index.mjs      # UI: node --check index.js && node --check client.js
+   cd packages/dsh-auto-tick
+   node --check index.mjs
+   node --check client.js
    npm pack --dry-run
+   test -f presets/generic.json && test -f locale/zh.json && test -f locale/en.json
    ```
 
 3. Build the tarball and record its SHA-256:
 
    ```bash
    npm pack
+   sha256sum dsh-auto-tick-X.Y.Z.tgz
    # -> dsh-auto-tick-X.Y.Z.tgz
    ```
 
@@ -56,4 +60,4 @@ Each package in `packages/` has its own version, changelog, and GitHub Release t
 
 ## Updating from the development workspace
 
-The development workspace generates this repository tree from the source packages and templates with `node tools/build-plugin-market.mjs` (output: `.tmp/plugin-market/repo`), and writes `.tmp/plugin-market/release-manifest.json` with tarball hashes, tags, URLs, and file lists. Copy the generated `packages/`, `assets/icons/`, and root files over this repository, then follow the checklist.
+The development workspace generates this repository tree from the source package and templates with `node tools/build-plugin-market.mjs` (output: `.tmp/plugin-market/repo`), and writes `.tmp/plugin-market/release-manifest.json` with the tarball hash, tag, URLs, and file list. Copy the generated `packages/`, `assets/icons/`, and root files over this repository, then follow the checklist. When upgrading an existing profile from the split packages, remove `dsh-auto-tick-ui` first.

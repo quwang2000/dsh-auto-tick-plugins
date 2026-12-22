@@ -1,9 +1,9 @@
-// dsh-auto-tick-ui —— 客户端半体（精简版；无 JSX / import / export）
+// dsh-auto-tick —— 客户端半体（精简版；无 JSX / import / export）
 // settings.section / auto-tick-ui（order 60）：状态卡 + 动作 + 一次保存设置 + 历史；文案经 Client locale service（zh/en）
 // shell.overlay / auto-tick-ui.pill（order 90）：右下浮标 + toast；轮询 GET /plugin-auto-tick/status（on 每 3s / pending 每 0.9s）
 // 左键 on→关闭、pending→撤销、off→倒数开启；回执只走气泡 toast（不投会话）；样式全部走 theme tokens
 window.__ModuleLoader__.load({
-  id: "dsh-auto-tick-ui",
+  id: "dsh-auto-tick",
   factory(require) {
     const React = require("react")
     const h = React.createElement

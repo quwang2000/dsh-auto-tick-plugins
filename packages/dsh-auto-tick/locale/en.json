@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Auto Tick",
-    "description": "Auto Tick host plugin: on session idle or a fixed interval, delivers an advance card to the linked session; plan-next decides plan state and the slot guard decides completion. UI is under the Auto Tick settings section and the Auto Tick pill. Reads only workspace config, plan files, run records, and the DSH session list; sends no data off-machine. Writes local state, history, and config. Disabling stops automatic delivery while running sessions are unaffected."
+    "detail": "README.md",
+    "description": "Auto Tick is a reminder that keeps a linked DSH session going. On a schedule or when the session is idle, it checks the workspace plan: what is done, what remains, and any leftover items from the previous round. If there is work, it sends a short reminder to the linked DSH session; if the session is busy, nothing is new, or the plan is done, it stays quiet. It avoids heavy work at peak times and retries after a failure. You can toggle it or trigger it manually from the settings section or the floating pill. Unlike Windows Task Scheduler, which only starts programs or scripts on a schedule, Auto Tick knows whether the DSH session is running and how far the plan has got; it decides whether and what to remind, and carries unfinished work into the next round. It relies on the workspace plan and slot-closing tools, runs only on this machine, and sends no data off-machine."
   }
 }

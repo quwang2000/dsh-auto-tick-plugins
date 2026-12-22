@@ -1,6 +1,12 @@
 # dsh-auto-tick
 
-Host half of the Auto Tick plugin for DeepSeek Harness (DSH). One runtime file: `index.mjs`. The companion package `dsh-auto-tick-ui` provides the settings page and overlay pill.
+The Auto Tick plugin for DeepSeek Harness (DSH). The host entry runs `index.mjs`; the same package also bundles the web client `client.js`, which provides the settings page and overlay pill.
+
+## What it is
+
+Auto Tick is a "keep going" reminder for a DSH session. At a scheduled time, or once the session is idle, it looks at the workspace plan: what is done, what is still open, and what was left over from the last round. If there is work, it sends a short reminder to the linked DSH session so the session continues. It stays quiet while the session is busy, when there is nothing new, or when the plan is finished. It avoids heavy work during peak hours and retries after a failed delivery. Switch it on or off, or trigger it manually, from the settings page or the overlay pill.
+
+**How it differs from Windows Task Scheduler**: Task Scheduler starts a program or script at a set time but does not know whether a DSH session is busy, where the plan stands, or which items are finished. Auto Tick reads the workspace plan and close-out state, decides whether and what to remind, and carries unfinished items into the next round. It relies on the workspace plan/guard tools, runs locally, and sends no data out.
 
 ## Scope
 
@@ -11,14 +17,14 @@ Host half of the Auto Tick plugin for DeepSeek Harness (DSH). One runtime file: 
 
 ## Install and enable
 
-- Published packages: install the host first, then the UI:
+-- One package provides both the host and the UI; install it once:
 
   ```bash
   dsh plugin add dsh-auto-tick
-  dsh plugin add dsh-auto-tick-ui
   ```
 
-  Both can also be installed from the DSH Plugin Manager / plugin market.
+  It can also be installed from the DSH Plugin Manager / plugin market.
+  Upgrading from the old two-package layout: remove the old UI package `dsh-auto-tick-ui` first, then update `dsh-auto-tick`.
 - `trigger.enabled` in the config is the single switch; nothing starts automatically on a fresh install.
 - Toggle from the pill or settings page (`POST /plugin-auto-tick/enable`). Arm/disarm is a short countdown (`armDelaySeconds`).
 - Config lookup: explicit `configFile`, else `preset.configFile`, else the existing `configProbeRel` file, else `<workspace>/.auto-tick/config.json`; the preset named by `preset` (default `generic`) supplies defaults.
@@ -30,7 +36,7 @@ Host half of the Auto Tick plugin for DeepSeek Harness (DSH). One runtime file: 
 
 ## Language
 
-- The UI text and plugin metadata descriptions follow the DSH language through the DSH locale service (`zh` and `en` are bundled).
+- UI text follows the DSH language through the DSH locale service (`zh` and `en` are bundled); plugin metadata ships descriptions in both Chinese and English.
 - Documentation is available in English (`README.md`) and Chinese (`README_ZH.md`).
 
 ## Config keys

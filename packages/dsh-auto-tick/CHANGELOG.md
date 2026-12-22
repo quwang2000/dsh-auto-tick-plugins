@@ -2,6 +2,13 @@
 
 All notable changes to the Auto Tick host plugin are listed here. Versions follow semantic versioning; the package version is also checked against the DSH engine range on install.
 
+## 0.6.0
+
+- Merged the settings page and overlay pill into this package as `client.js`; install and update one package instead of separate host and UI packages.
+- Kept one icon (the host icon) for the package, repository assets, and listing metadata.
+- Rewrote the plugin description in plain language (what it does, how it differs from Windows Task Scheduler, and its local-only data behavior).
+- Upgrading from the split packages requires removing the old UI package first.
+
 ## 0.5.0
 
 - First public-release package: complete npm metadata, engine range `>0.2.0 <0.4.0-0`, publish configuration, and bilingual documentation.
