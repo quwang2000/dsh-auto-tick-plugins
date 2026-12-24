@@ -2,6 +2,11 @@
 
 All notable changes to the Auto Tick host plugin are listed here. Versions follow semantic versioning; the package version is also checked against the DSH engine range on install.
 
+## 0.6.2
+
+- Fixed status-polling timeouts and DSH input lag when auto-advance is enabled: replaced synchronous `spawnSync` child-process calls with asynchronous `execFile`, made status/config/enable/snapshot paths async, ran plan and guard queries concurrently in status/cycle decisions, and added a 2-second single-flight cache for plan/guard results.
+- Compatibility: existing configuration, plans, and slot markers are unchanged.
+
 ## 0.6.1
 
 - Rewrote the plugin description around the engineering auto-advance engine, making the plan's built-in peak-aware scheduling (heavy work off-peak, light work in peak windows) a headline capability.

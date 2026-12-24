@@ -10,7 +10,29 @@ import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
+
+function runNodeTool(args, opts) {
+  return new Promise((resolve) => {
+    let settled = false
+    try {
+      const child = execFile(process.execPath, args, {
+        cwd: opts && opts.cwd, encoding: 'utf8', timeout: opts && opts.timeout,
+        windowsHide: true, maxBuffer: 8 * 1024 * 1024,
+      }, (error, stdout, stderr) => {
+        if (settled) return
+        settled = true
+        let status = 0
+        let err = null
+        if (error) {
+          if (typeof error.code === 'number') status = error.code
+          else { err = error; status = (typeof child.exitCode === 'number') ? child.exitCode : null }
+        }
+        resolve({ error: err, status, stdout: String(stdout || ''), stderr: String(stderr || '') })
+      })
+    } catch (e) { resolve({ error: e, status: null, stdout: '', stderr: '' }) }
+  })
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROUTE_PREFIX = '/plugin-auto-tick'
@@ -506,11 +528,11 @@ export function apply(ctx, pluginConfig = {}) {
     } catch { return null }
   }
   // ---- 计划闸 ----
-  function planFileToday(cfg, rootArg) {
+  async function planFileToday(cfg, rootArg) {
     const L = layoutOf(cfg)
     const root = rootArg || rootNow()
     try {
-      const st = planState(cfg, root)
+      const st = await planState(cfg, root)
       if (st && st.file) return st.file
     } catch { /* fallback */ }
     const dir = absIn(root, L.planDir)
@@ -533,7 +555,7 @@ export function apply(ctx, pluginConfig = {}) {
     } catch { return [] }
   }
 
-  function builtinPlan(cfg, rootArg) {
+  async function builtinPlan(cfg, rootArg) {
     const L = layoutOf(cfg)
     const root = rootArg || rootNow()
     const now = new Date()
@@ -541,7 +563,7 @@ export function apply(ctx, pluginConfig = {}) {
     const clockTool = L.clockToolRel ? absIn(root, L.clockToolRel) : null
     if (clockTool && fs.existsSync(clockTool)) {
       try {
-        const r = spawnSync(process.execPath, [clockTool, '--json'], { cwd: root, encoding: 'utf8', timeout: 10000 })
+        const r = await runNodeTool([clockTool, '--json'], { cwd: root, timeout: 10000 })
         if (!r.error && r.stdout) clock = JSON.parse(r.stdout)
       } catch { clock = null }
     }
@@ -581,14 +603,14 @@ export function apply(ctx, pluginConfig = {}) {
     if (!inWindow) return Object.assign(base, { action: 'wait', reason: '不在执行窗' })
     return Object.assign(base, { action: 'plan', reason: (size < 0 ? '文件不存在' : size + ' 字节 < 200') + '，先出计划' })
   }
-  function planState(cfg, rootArg) {
+  async function planState(cfg, rootArg) {
     const L = layoutOf(cfg)
     const root = rootArg || rootNow()
     const tool = L.nextToolRel ? absIn(root, L.nextToolRel) : null
     if (tool && fs.existsSync(tool)) {
       try {
         const dirAbs = absIn(root, L.planDir)
-        const r = spawnSync(process.execPath, [tool, '--json', '--dir', dirAbs], { cwd: root, encoding: 'utf8', timeout: 15000 })
+        const r = await runNodeTool([tool, '--json', '--dir', dirAbs], { cwd: root, timeout: 15000 })
         if (!r.error && r.stdout && r.stdout.trim()) {
           const j = JSON.parse(r.stdout)
           if (j && j.action) {
@@ -606,7 +628,7 @@ export function apply(ctx, pluginConfig = {}) {
         }
       } catch { /* fall through to builtin */ }
     }
-    return Object.assign(builtinPlan(cfg, root), { source: 'builtin' })
+    return Object.assign(await builtinPlan(cfg, root), { source: 'builtin' })
   }
 
   // ---- 槽守卫 ----
@@ -627,13 +649,13 @@ export function apply(ctx, pluginConfig = {}) {
     const done = slotDone || state.slotKey === hourKey(new Date())
     return { rc: done ? 3 : 0, slot, done, slotDone, why: slotDone ? 'slot-done' : (done ? 'slot-delivered' : 'run') }
   }
-  function guardState(cfg) {
+  async function guardState(cfg) {
     const L = layoutOf(cfg)
     const slot = slotName(cfg)
     const guard = L.guardRel ? absIn(rootNow(), L.guardRel) : null
     if (!guard) return builtinGuard(cfg)
     if (!fs.existsSync(guard)) return { rc: -1, code: 'guard-missing', slot, done: false, slotDone: false, why: 'guard-missing' }
-    const r = spawnSync(process.execPath, [guard, slot, '--json'], { cwd: rootNow(), encoding: 'utf8', timeout: 30000 })
+    const r = await runNodeTool([guard, slot, '--json'], { cwd: rootNow(), timeout: 30000 })
     if (r.error || r.status === null) return { rc: -1, code: 'guard-failed', slot, done: false, slotDone: false, why: String(r.error || 'spawn-failed') }
     let j = null
     try { j = JSON.parse(String(r.stdout || '')) } catch { j = null }
@@ -715,6 +737,29 @@ export function apply(ctx, pluginConfig = {}) {
   let busy = false
   const runtime = { lastBusyAt: Date.now(), lastSeq: null, lastRunning: null }
 
+  const TOOL_CACHE_MS = 2000
+  let planCache = null, planInflight = null, guardCache = null, guardInflight = null
+  async function cachedPlanState(cfg) {
+    const key = String(cfg.workspace || '') + '|' + slotName(cfg)
+    const now = Date.now()
+    if (planCache && planCache.key === key && now - planCache.at < TOOL_CACHE_MS) return planCache.value
+    if (planInflight && planInflight.key === key) return planInflight.promise
+    const promise = planState(cfg).then((v) => { planCache = { key, at: Date.now(), value: v }; return v })
+      .finally(() => { if (planInflight && planInflight.promise === promise) planInflight = null })
+    planInflight = { key, promise }
+    return promise
+  }
+  async function cachedGuardState(cfg) {
+    const key = String(cfg.workspace || '') + '|' + slotName(cfg) + '|' + String(state.slotKey || '')
+    const now = Date.now()
+    if (guardCache && guardCache.key === key && now - guardCache.at < TOOL_CACHE_MS) return guardCache.value
+    if (guardInflight && guardInflight.key === key) return guardInflight.promise
+    const promise = guardState(cfg).then((v) => { guardCache = { key, at: Date.now(), value: v }; return v })
+      .finally(() => { if (guardInflight && guardInflight.promise === promise) guardInflight = null })
+    guardInflight = { key, promise }
+    return promise
+  }
+
   function quietNow(cfg, at) { return windowState(cfg, at).inQuiet }
 
   // 决策：不产生副作用。返回 {code, wouldDeliver, reason, slot, kind, sessionId, plan, guard, prompt}
@@ -740,8 +785,9 @@ export function apply(ctx, pluginConfig = {}) {
     runtime.lastSeq = seq
     if (running === true) runtime.lastBusyAt = now
     if (!force && running === true) return Object.assign(out, { code: 'session-busy', reason: '会话正在运行' })
-    out.plan = planState(cfg)
-    out.guard = guardState(cfg)
+    const [planRes, guardRes] = await Promise.allSettled([cachedPlanState(cfg), cachedGuardState(cfg)])
+    out.plan = planRes.status === 'fulfilled' ? planRes.value : { exists: false, action: 'error', reason: String((planRes.reason && planRes.reason.message) || planRes.reason) }
+    out.guard = guardRes.status === 'fulfilled' ? guardRes.value : { rc: -1, slot, done: false, slotDone: false, why: String((guardRes.reason && guardRes.reason.message) || guardRes.reason) }
     if (out.guard && out.guard.rc === -1) return Object.assign(out, { code: 'guard-failed', reason: '守卫不可用：' + out.guard.why })
 
     if (!force) {
@@ -841,7 +887,7 @@ export function apply(ctx, pluginConfig = {}) {
   }
 
   // ---- 计划快照同步 ----
-  function syncPlanSnapshot(cfgFileArg, cfgOverride) {
+  async function syncPlanSnapshot(cfgFileArg, cfgOverride) {
     if (!planSync) return { attempted: false, reason: 'disabled' }
     const cfg = cfgOverride || effectiveConfig()
     const root = rootForRaw(cfg)
@@ -849,11 +895,11 @@ export function apply(ctx, pluginConfig = {}) {
     if (!L.snapshotToolRel) return { attempted: false, reason: 'no-tool' }
     const tool = absIn(root, L.snapshotToolRel)
     if (!fs.existsSync(tool)) return { attempted: false, reason: 'no-tool' }
-    const plan = planFileToday(cfg, root)
+    const plan = await planFileToday(cfg, root)
     if (!fs.existsSync(plan)) return { attempted: false, reason: 'no-plan' }
     let backup = null
     try { backup = fs.readFileSync(plan) } catch { backup = null }
-    const r = spawnSync(process.execPath, [tool, '--config', cfgFileArg, '--write-plan', plan], { cwd: root, encoding: 'utf8', timeout: 20000 })
+    const r = await runNodeTool([tool, '--config', cfgFileArg, '--write-plan', plan], { cwd: root, timeout: 20000 })
     if (r.error || r.status === null) return { attempted: true, ok: false, reason: 'spawn-failed', message: String(r.error || ''), backup: { file: plan, bytes: backup } }
     const revNow = sha1(fs.readFileSync(cfgFileArg, 'utf8')).slice(0, 12)
     let planRevision = ''
@@ -863,7 +909,7 @@ export function apply(ctx, pluginConfig = {}) {
   }
 
   // ---- 启用/开关 ----
-  function setEnabled(enabled, via) {
+  async function setEnabled(enabled, via) {
     const raw = rawConfig()
     const next = Object.assign({}, raw, { trigger: Object.assign({}, raw.trigger || {}, { enabled: Boolean(enabled) }) })
     const pending = configFile + '.tmp-' + process.pid
@@ -872,7 +918,7 @@ export function apply(ctx, pluginConfig = {}) {
       pendingUntil = 0
       fs.mkdirSync(path.dirname(configFile), { recursive: true })
       fs.writeFileSync(pending, JSON.stringify(orderLike(raw, next), null, 2) + '\n', 'utf8')
-      const snap = syncPlanSnapshot(pending, mergeConfig(next))
+      const snap = await syncPlanSnapshot(pending, mergeConfig(next))
       if (snap.attempted && snap.ok === false) {
         if (snap.backup && snap.backup.bytes) { try { fs.writeFileSync(snap.backup.file, snap.backup.bytes) } catch { /* ignore */ } }
         try { fs.rmSync(pending, { force: true }) } catch { /* ignore */ }
@@ -902,8 +948,10 @@ export function apply(ctx, pluginConfig = {}) {
     if (pendingTimer) clearTimeout(pendingTimer)
     pendingTimer = setTimeout(() => {
       pendingTimer = null; pendingUntil = 0
-      try { setEnabled(true, 'arm') } catch (e) { try { state.lastError = String((e && e.message) || e); saveState() } catch { /* ignore */ } }
-      if (kickOnEnable) setTimeout(() => { void cycle() }, 50)
+      void (async () => {
+        try { await setEnabled(true, 'arm') } catch (e) { try { state.lastError = String((e && e.message) || e); saveState() } catch { /* ignore */ } }
+        if (kickOnEnable) setTimeout(() => { void cycle() }, 50)
+      })()
     }, delay * 1000)
     if (pendingTimer.unref) pendingTimer.unref()
     historyAppend({ kind: 'arm', ok: true, code: 'pending', message: delay + 's' })
@@ -920,7 +968,7 @@ export function apply(ctx, pluginConfig = {}) {
   }
 
   // ---- 配置保存 ----
-  function saveConfig(body) {
+  async function saveConfig(body) {
     const patchIn = (body && body.patch && typeof body.patch === 'object') ? body.patch : (body || {})
     const expected = body && body.expected
     let prevBytes = null
@@ -965,7 +1013,7 @@ export function apply(ctx, pluginConfig = {}) {
     try {
       fs.mkdirSync(path.dirname(configFile), { recursive: true })
       fs.writeFileSync(pending, JSON.stringify(orderLike(prev, next), null, 2) + '\n', 'utf8')
-      const snap = syncPlanSnapshot(pending, mergeConfig(next))
+      const snap = await syncPlanSnapshot(pending, mergeConfig(next))
       if (snap.attempted && snap.ok === false) {
         if (snap.backup && snap.backup.bytes) { try { fs.writeFileSync(snap.backup.file, snap.backup.bytes) } catch { /* ignore */ } }
         try { fs.rmSync(pending, { force: true }) } catch { /* ignore */ }
@@ -1010,12 +1058,13 @@ export function apply(ctx, pluginConfig = {}) {
   }
 
   // ---- 状态快照 ----
-  function snapshot() {
+  async function snapshot() {
     const now = new Date()
     const cfg = effectiveConfig()
     const trig = cfg.trigger || {}
-    const plan = (() => { try { return planState(cfg) } catch (e) { return { exists: false, action: 'error', reason: String((e && e.message) || e) } } })()
-    const guard = (() => { try { return guardState(cfg) } catch (e) { return { rc: -1, slot: slotName(cfg), done: false, slotDone: false, why: String((e && e.message) || e) } } })()
+    const [planRes, guardRes] = await Promise.allSettled([cachedPlanState(cfg), cachedGuardState(cfg)])
+    const plan = planRes.status === 'fulfilled' ? planRes.value : { exists: false, action: 'error', reason: String((planRes.reason && planRes.reason.message) || planRes.reason) }
+    const guard = guardRes.status === 'fulfilled' ? guardRes.value : { rc: -1, slot: slotName(cfg), done: false, slotDone: false, why: String((guardRes.reason && guardRes.reason.message) || guardRes.reason) }
     const cont = continuePolicy(cfg, now.getTime())
     const win = windowState(cfg, now)
     const pick = pickTarget(cfg)
@@ -1101,7 +1150,7 @@ export function apply(ctx, pluginConfig = {}) {
         const wrap = (fn) => async (req, res) => {
           try { await fn(req, res) } catch (e) { sendJson(res, 200, { ok: false, code: 'internal', message: String((e && e.message) || e) }) }
         }
-        reg(ROUTES.status, wrap((_req, res) => { sendJson(res, 200, snapshot()) }))
+        reg(ROUTES.status, wrap(async (_req, res) => { sendJson(res, 200, await snapshot()) }))
         reg(ROUTES.history, wrap((req, res) => {
           const u = urlOf(req)
           const limit = clamp(Number(u.searchParams.get('limit')) || 50, 1, 200)
@@ -1121,13 +1170,13 @@ export function apply(ctx, pluginConfig = {}) {
           if (!methodIs(req, 'POST')) return sendJson(res, 405, { ok: false, code: 'method_not_allowed' })
           let body = {}
           try { body = JSON.parse((await readBody(req)) || '{}') } catch { return sendJson(res, 200, { ok: false, code: 'bad_request', message: 'JSON 解析失败' }) }
-          sendJson(res, 200, saveConfig(body))
+          sendJson(res, 200, await saveConfig(body))
         }))
         reg(ROUTES.enable, wrap(async (req, res) => {
           if (!methodIs(req, 'POST')) return sendJson(res, 405, { ok: false, code: 'method_not_allowed' })
           let body = {}
           try { body = JSON.parse((await readBody(req)) || '{}') } catch { return sendJson(res, 200, { ok: false, code: 'bad_request' }) }
-          const out = setEnabled(body.enabled === true, 'enable-route')
+          const out = await setEnabled(body.enabled === true, 'enable-route')
           sendJson(res, 200, out)
           if (out.ok && out.state === 'on' && kickOnEnable) setTimeout(() => { void cycle() }, 50)
         }))
